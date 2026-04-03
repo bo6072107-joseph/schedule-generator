@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Генератор расписания СИБУРИНТЕХ-НК</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Calibri, sans-serif; background: #f0f4f8; min-height: 100vh; }
+
+  .header {
+    background: linear-gradient(135deg, #1a7a8a 0%, #2E9DB0 60%, #38b2c4 100%);
+    color: white; padding: 22px 32px; display: flex; align-items: center; gap: 18px;
+    box-shadow: 0 3px 12px rgba(46,157,176,0.35);
+  }
+  .header-logo {
+    background: white; border-radius: 8px; padding: 6px 12px;
+    font-weight: 900; font-size: 18px; color: #2E9DB0; letter-spacing: 1px;
+    display: flex; flex-direction: column; line-height: 1.1;
+  }
+  .header-logo span { font-size: 9px; font-weight: 600; color: #999; letter-spacing: 0.5px; }
+  .header h1 { font-size: 22px; font-weight: 600; }
+  .header p { font-size: 13px; opacity: 0.85; margin-top: 2px; }
+
+  .main { max-width: 860px; margin: 36px auto; padding: 0 20px; }
+
+  .card {
+    background: white; border-radius: 14px; padding: 32px 36px;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.09); margin-bottom: 24px;
+  }
+  .card h2 { font-size: 17px; color: #1a7a8a; margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+  .card h2::before { content: ''; width: 4px; height: 20px; background: #2E9DB0; border-radius: 2px; display: inline-block; }
+
+  .upload-area {
+    border: 2.5px dashed #91d8e4; border-radius: 12px; padding: 40px 24px;
+    text-align: center; cursor: pointer; transition: all 0.2s; background: #f7fcfd;
+    position: relative;
+  }
+  .upload-area:hover, .upload-area.drag-over { border-color: #2E9DB0; background: #e8f8fb; }
+  .upload-area input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .upload-icon { font-size: 44px; margin-bottom: 12px; }
+  .upload-area h3 { font-size: 16px; color: #2E9DB0; margin-bottom: 6px; }
+  .upload-area p { font-size: 13px; color: #888; }
+
+  .file-selected {
+    display: flex; align-items: center; gap: 12px; padding: 14px 18px;
+    background: #e8f8fb; border-radius: 10px; border: 1.5px solid #91d8e4; margin-top: 14px;
+  }
+  .file-icon { font-size: 26px; }
+  .file-name { font-weight: 600; color: #1a7a8a; }
+  .file-size { font-size: 12px; color: #888; }
+  .file-remove { margin-left: auto; cursor: pointer; color: #cc3333; font-size: 18px; padding: 2px 6px; border-radius: 4px; }
+  .file-remove:hover { background: #fde8e8; }
+
+  .legend { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 16px; }
+  .legend-item { display: flex; align-items: center; gap: 7px; font-size: 13px; color: #555; }
+  .legend-dot { width: 18px; height: 18px; border-radius: 4px; border: 1px solid #ddd; }
+  .legend-dot.teal { background: #2E9DB0; }
+  .legend-dot.white { background: white; }
+  .legend-dot.yellow { background: #FFFFCC; }
+
+  .structure-info {
+    background: #f7fcfd; border: 1px solid #c5eaf0; border-radius: 10px; padding: 16px 20px;
+    font-size: 13px; color: #555; line-height: 1.8;
+  }
+  .structure-info code { background: #e0f3f8; padding: 1px 5px; border-radius: 3px; font-size: 12px; color: #1a7a8a; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 14px 32px; border-radius: 10px; border: none; cursor: pointer;
+    font-size: 15px; font-weight: 600; transition: all 0.2s; text-decoration: none;
+  }
+  .btn-primary { background: #2E9DB0; color: white; width: 100%; justify-content: center; margin-top: 8px; }
+  .btn-primary:hover:not(:disabled) { background: #267e8e; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(46,157,176,0.4); }
+  .btn-primary:disabled { background: #9ecdd8; cursor: not-allowed; transform: none; box-shadow: none; }
+  .btn-download { background: #1a7a8a; color: white; font-size: 14px; padding: 11px 24px; }
+  .btn-download:hover { background: #146070; }
+
+  .progress-wrap { margin-top: 18px; display: none; }
+  .progress-bar { height: 8px; background: #ddd; border-radius: 4px; overflow: hidden; margin: 8px 0; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #2E9DB0, #38b2c4); border-radius: 4px; width: 0; transition: width 0.4s; }
+  .progress-label { font-size: 13px; color: #2E9DB0; font-weight: 500; }
+
+  .result-card {
+    background: linear-gradient(135deg, #e8f8fb, #f0fdf4); border: 2px solid #2E9DB0;
+    border-radius: 14px; padding: 28px 32px; text-align: center; display: none;
+  }
+  .result-card .check { font-size: 52px; margin-bottom: 10px; }
+  .result-card h3 { font-size: 18px; color: #1a7a8a; margin-bottom: 6px; }
+  .result-card p { font-size: 13px; color: #666; margin-bottom: 20px; }
+
+  .preview-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 20px 0; }
+  .preview-slide {
+    border: 1.5px solid #2E9DB0; border-radius: 6px; overflow: hidden;
+    font-size: 0; background: #f8f8f8;
+  }
+  .preview-slide-header { background: #2E9DB0; color: white; font-size: 8px; padding: 3px 5px; font-weight: 600; }
+  .preview-slide-date { background: #5BBDCC; color: white; font-size: 7px; padding: 2px 5px; }
+  .preview-slide-rows { padding: 4px 5px; }
+  .preview-slide-row { font-size: 6px; color: #333; padding: 1.5px 0; border-bottom: 0.5px solid #eee; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .preview-slide-row.yellow { background: #FFFFCC; }
+
+  .error-msg { background: #fde8e8; border: 1px solid #f5c0c0; border-radius: 8px; padding: 12px 16px; color: #c0392b; font-size: 13px; margin-top: 14px; display: none; }
+
+  .how-to { font-size: 13px; color: #666; line-height: 1.9; }
+  .how-to ol { padding-left: 18px; }
+  .how-to li { margin-bottom: 6px; }
+
+  @media (max-width: 600px) {
+    .main { padding: 0 12px; }
+    .card { padding: 20px 18px; }
+    .preview-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">СИБУР<span>ИНТЕХ НК</span></div>
+  <div>
+    <h1>Генератор расписания обучений</h1>
+    <p>Загрузите Excel с графиком — получите презентацию по дням</p>
+  </div>
+</div>
+
+<div class="main">
+
+  <div class="card">
+    <h2>Загрузка файла</h2>
+
+    <div class="upload-area" id="uploadArea">
+      <input type="file" id="fileInput" accept=".xlsx,.xls">
+      <div class="upload-icon">📊</div>
+      <h3>Перетащите файл Excel сюда</h3>
+      <p>или нажмите для выбора файла (.xlsx, .xls)</p>
+    </div>
+
+    <div class="file-selected" id="fileSelected" style="display:none">
+      <span class="file-icon">📄</span>
+      <div>
+        <div class="file-name" id="fileName">—</div>
+        <div class="file-size" id="fileSize">—</div>
+      </div>
+      <span class="file-remove" id="fileRemove" title="Убрать файл">✕</span>
+    </div>
+
+    <div class="error-msg" id="errorMsg"></div>
+
+    <button class="btn btn-primary" id="generateBtn" disabled>
+      <span>⚙️</span> Сгенерировать презентацию
+    </button>
+
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-label" id="progressLabel">Читаю данные...</div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+  </div>
+
+  <div class="result-card" id="resultCard">
+    <div class="check">✅</div>
+    <h3>Презентация готова!</h3>
+    <p id="resultSummary">5 слайдов — по одному на каждый день</p>
+    <div class="preview-grid" id="previewGrid"></div>
+    <a class="btn btn-download" id="downloadBtn" href="#" download="Расписание_СИБУРИНТЕХ-НК.pptx">⬇️ Скачать .pptx</a>
+  </div>
+
+  <div class="card">
+    <h2>Структура файла Excel</h2>
+    <div class="structure-info">
+      Программа читает лист <code>Источник</code> из Excel-файла.<br>
+      Строка-заголовок должна содержать колонку <code>п/п</code> (левая крайняя).<br>
+      Необходимые колонки (порядок по умолчанию):
+      <br><br>
+      <strong>B</strong> — Место проведения &nbsp;|&nbsp;
+      <strong>G</strong> — Место (кабинет) &nbsp;|&nbsp;
+      <strong>H</strong> — Дата начала &nbsp;|&nbsp;
+      <strong>I</strong> — Дата завершения &nbsp;|&nbsp;
+      <strong>K</strong> — Продолжительность (ч) &nbsp;|&nbsp;
+      <strong>L</strong> — КТ/сопровождающий (тренер) &nbsp;|&nbsp;
+      <strong>E</strong> — Название мероприятия
+      <br><br>
+      <strong>Цвет строк:</strong> строки с жёлтой заливкой (Студенты/внутренние мероприятия) автоматически выделяются жёлтым фоном в презентации.
+    </div>
+    <div class="legend" style="margin-top:14px">
+      <div class="legend-item"><div class="legend-dot teal"></div>Заголовки</div>
+      <div class="legend-item"><div class="legend-dot white"></div>Курс СИТХ (стандартный)</div>
+      <div class="legend-item"><div class="legend-dot yellow"></div>Студенты / внутренние</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Как это работает</h2>
+    <div class="how-to">
+      <ol>
+        <li>Загрузите Excel-файл с графиком мероприятий</li>
+        <li>Нажмите «Сгенерировать презентацию» — файл обрабатывается прямо в браузере</li>
+        <li>Получите .pptx-файл: один слайд = один рабочий день</li>
+        <li>Каждый слайд содержит: логотип, дату, таблицу со временем, программой, преподавателем, этажом и кабинетом</li>
+        <li>Имена тренеров отображаются как <strong>Имя Фамилия</strong> (отчество убирается)</li>
+        <li>Строки автоматически сортируются по этажу и кабинету</li>
+      </ol>
+    </div>
+  </div>
+
+</div>
+
+<!-- Libraries -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js"></script>
+
+<script>
+// ============================================================
+// LOGO BASE64 (JPEG - extracted from example PPTX)
+// ============================================================
+const LOGO_B64 = "image/jpeg;base64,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";
+
+// ============================================================
+// UTILITY FUNCTIONS
+// ============================================================
+function formatTrainer(rawName) {
+  if (!rawName) return '';
+  return rawName.split(',').map(n => {
+    const parts = n.trim().split(/\s+/);
+    if (parts.length >= 2) return `${parts[1]} ${parts[0]}`;
+    return n.trim();
+  }).join(', ');
+}
+
+function formatDateRussian(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  const months = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${day} ${months[d.getMonth()]} ${d.getFullYear()} года`;
+}
+
+function toDateStr(val) {
+  if (!val) return null;
+  if (val instanceof Date) return val.toISOString().slice(0,10);
+  if (typeof val === 'number') {
+    // Excel serial date
+    const d = new Date((val - 25569) * 86400 * 1000);
+    return d.toISOString().slice(0,10);
+  }
+  if (typeof val === 'string') {
+    const d = new Date(val);
+    if (!isNaN(d)) return d.toISOString().slice(0,10);
+  }
+  return null;
+}
+
+function getTimeForDuration(duration) {
+  if (duration <= 6) return { start: '08:00', end: '15:00' };
+  return { start: '08:00', end: '17:00' };
+}
+
+// ============================================================
+// EXCEL PARSING
+// ============================================================
+function parseExcel(arrayBuffer) {
+  const wb = XLSX.read(arrayBuffer, { type: 'array', cellStyles: true, cellDates: true });
+  
+  // Find "Источник" sheet
+  let sheetName = wb.SheetNames.find(n => n.includes('сточник') || n.includes('источник'));
+  if (!sheetName) sheetName = wb.SheetNames[0];
+  
+  const ws = wb.Sheets[sheetName];
+  const range = XLSX.utils.decode_range(ws['!ref'] || 'A1:A1');
+  
+  // Find header row (contains "п/п")
+  let headerRow = -1;
+  for (let r = range.s.r; r <= Math.min(range.e.r, 20); r++) {
+    for (let c = range.s.c; c <= range.e.c; c++) {
+      const cell = ws[XLSX.utils.encode_cell({r, c})];
+      if (cell && cell.v === 'п/п') { headerRow = r; break; }
+    }
+    if (headerRow >= 0) break;
+  }
+  if (headerRow < 0) throw new Error('Не найдена строка заголовка (с "п/п")');
+
+  // Map column headers
+  const headers = {};
+  for (let c = range.s.c; c <= range.e.c; c++) {
+    const cell = ws[XLSX.utils.encode_cell({r: headerRow, c})];
+    if (cell && cell.v) headers[c] = String(cell.v).trim();
+  }
+
+  // Find column indices
+  const findCol = (...names) => {
+    for (const [c, h] of Object.entries(headers)) {
+      for (const name of names) {
+        if (h.includes(name)) return parseInt(c);
+      }
+    }
+    return -1;
+  };
+
+  const COL_LOCATION = findCol('Место провед');
+  const COL_TITLE    = findCol('Название мероприятия');
+  const COL_ROOM     = findCol('Место проведения');  // 2nd occurrence
+  const COL_START    = findCol('Дата начала');
+  const COL_END      = findCol('Дата завершения', 'Дата окончания');
+  const COL_DUR      = findCol('Продолжительность');
+  const COL_TRAINER  = findCol('КТ/сопровождающий', 'Корпоративный тренер');
+
+  // Find room column (should be after location)
+  let roomCol = -1;
+  for (const [c, h] of Object.entries(headers)) {
+    const ci = parseInt(c);
+    if (h.includes('Место') && h.includes('провед') && ci > COL_LOCATION) {
+      roomCol = ci;
+      break;
+    }
+  }
+  if (roomCol < 0) roomCol = COL_LOCATION + 5; // fallback: col G (index 6)
+
+  const events = [];
+
+  for (let r = headerRow + 1; r <= range.e.r; r++) {
+    const getVal = c => {
+      if (c < 0) return null;
+      const cell = ws[XLSX.utils.encode_cell({r, c})];
+      return cell ? cell.v : null;
+    };
+
+    const title   = getVal(COL_TITLE);
+    const trainer = getVal(COL_TRAINER);
+    const room    = getVal(roomCol);
+    const start   = getVal(COL_START);
+    const end     = getVal(COL_END);
+    const dur     = getVal(COL_DUR);
+
+    if (!title || !start) continue;
+
+    const startStr = toDateStr(start);
+    const endStr   = toDateStr(end) || startStr;
+    if (!startStr) continue;
+
+    // Detect yellow fill (student rows)
+    let isStudent = false;
+    for (let c = range.s.c; c <= range.e.c; c++) {
+      const addr = XLSX.utils.encode_cell({r, c});
+      const cell = ws[addr];
+      if (cell && cell.s && cell.s.fgColor) {
+        const rgb = cell.s.fgColor.rgb || '';
+        if (rgb && rgb !== '00000000' && rgb !== 'FFFFFFFF') {
+          isStudent = true;
+          break;
+        }
+      }
+    }
+
+    // Parse room → floor + class
+    let floor = '', cls = '';
+    if (room) {
+      const parts = String(room).split(',').map(p => p.trim());
+      const last = parts[parts.length - 1];
+      if (last && /^\d+\.\d+/.test(last)) {
+        floor = last.split('.')[0];
+        cls = last;
+      } else if (last && last.toLowerCase().includes('олигон')) {
+        floor = 'Полигон';
+        cls = last;
+      } else {
+        cls = last || '';
+      }
+    }
+
+    events.push({
+      title: String(title).trim(),
+      trainer_raw: trainer ? String(trainer).trim() : '',
+      floor, cls,
+      start_date: startStr,
+      end_date: endStr,
+      duration: dur || 8,
+      isStudent
+    });
+  }
+
+  return events;
+}
+
+// ============================================================
+// PPTX GENERATION
+// ============================================================
+async function generatePPTX(events) {
+  // Build unique sorted dates
+  const dateSet = new Set();
+  events.forEach(e => {
+    const s = new Date(e.start_date), en = new Date(e.end_date);
+    for (let d = new Date(s); d <= en; d.setDate(d.getDate()+1)) {
+      dateSet.add(d.toISOString().slice(0,10));
+    }
+  });
+  const dates = Array.from(dateSet).sort();
+
+  const pres = new PptxGenJS();
+  pres.layout = 'LAYOUT_16x9';
+  pres.title  = 'Расписание обучений СИБУРИНТЕХ-НК';
+
+  for (const dateStr of dates) {
+    // Events active on this date
+    const dayEvents = events.filter(e => e.start_date <= dateStr && e.end_date >= dateStr);
+    dayEvents.sort((a, b) => {
+      const fa = a.floor === 'Полигон' ? '9' : a.floor;
+      const fb = b.floor === 'Полигон' ? '9' : b.floor;
+      if (fa !== fb) return fa.localeCompare(fb, 'ru');
+      return a.cls.localeCompare(b.cls, 'ru');
+    });
+
+    const slide = pres.addSlide();
+    slide.background = { color: 'F8F8F8' };
+
+    // LOGO
+    slide.addImage({ data: LOGO_B64, x: 0.12, y: 0.10, w: 1.30, h: 0.40 });
+
+    // Header bar
+    slide.addShape(pres.shapes.RECTANGLE, { x: 1.5, y: 0.10, w: 8.38, h: 0.42, fill: { color: '2E9DB0' }, line: { color: '2E9DB0' } });
+    slide.addText('Расписание обучений', { x: 1.5, y: 0.10, w: 8.38, h: 0.42, align: 'center', valign: 'middle', fontSize: 16, bold: true, color: 'FFFFFF', fontFace: 'Calibri' });
+
+    // Date row
+    slide.addShape(pres.shapes.RECTANGLE, { x: 0.12, y: 0.56, w: 9.76, h: 0.38, fill: { color: '2E9DB0' }, line: { color: '2E9DB0' } });
+    slide.addText(formatDateRussian(dateStr), { x: 0.12, y: 0.56, w: 9.76, h: 0.38, align: 'center', valign: 'middle', fontSize: 15, bold: true, color: 'FFFFFF', fontFace: 'Calibri' });
+
+    // Columns
+    const tableTop = 0.98;
+    const colX = [0.12, 0.77, 1.42, 5.27, 7.47, 8.22];
+    const colW = [0.65, 0.65, 3.85, 2.20, 0.75, 0.86];
+    const hdrH = 0.40;
+    const hdrs = ['Время\nначала','Время\nокончания','Программа обучения','Преподаватель','Этаж','Класс'];
+    const ctr  = [true, true, false, false, true, true];
+
+    for (let i = 0; i < 6; i++) {
+      slide.addShape(pres.shapes.RECTANGLE, { x: colX[i], y: tableTop, w: colW[i], h: hdrH, fill: { color: '5BBDCC' }, line: { color: 'AAAAAA', width: 0.5 } });
+      slide.addText(hdrs[i], { x: colX[i], y: tableTop, w: colW[i], h: hdrH, align: 'center', valign: 'middle', fontSize: 8, bold: true, color: 'FFFFFF', fontFace: 'Calibri' });
+    }
+
+    // Data rows
+    const dataTop = tableTop + hdrH;
+    const n = dayEvents.length || 1;
+    let rowH = Math.min(0.41, (4.82 - dataTop) / n);
+    if (rowH < 0.24) rowH = 0.24;
+    let fs = rowH >= 0.38 ? 8.5 : rowH >= 0.32 ? 8 : rowH >= 0.28 ? 7.5 : rowH >= 0.25 ? 7 : 6.5;
+
+    for (let ri = 0; ri < dayEvents.length; ri++) {
+      const ev = dayEvents[ri];
+      const t  = getTimeForDuration(ev.duration);
+      const rowY = dataTop + ri * rowH;
+      const bg = ev.isStudent ? 'FFFFCC' : 'FFFFFF';
+      const row = [t.start, t.end, ev.title, formatTrainer(ev.trainer_raw), ev.floor, ev.cls];
+
+      for (let ci = 0; ci < 6; ci++) {
+        slide.addShape(pres.shapes.RECTANGLE, { x: colX[ci], y: rowY, w: colW[ci], h: rowH, fill: { color: bg }, line: { color: 'CCCCCC', width: 0.5 } });
+        slide.addText(row[ci], {
+          x: colX[ci]+0.03, y: rowY+0.01, w: colW[ci]-0.06, h: rowH-0.02,
+          align: ctr[ci] ? 'center' : 'left', valign: 'middle',
+          fontSize: fs, color: '333333', fontFace: 'Calibri', shrinkText: true, wrap: true,
+        });
+      }
+    }
+
+    // Footer
+    const footerY = Math.min(dataTop + dayEvents.length * rowH + 0.06, 5.18);
+    slide.addText([
+      { text: 'Ежедневно для всех желающих в СИБУРИНТЕХ-НК проводится экскурсия по зданию с посещением учебных классов.\n' },
+      { text: 'Место встречи: у расписания на 1 этаже в 11:00.', options: { bold: true } },
+      { text: ' По вопросам экскурсии Вы можете обратиться в кабинет 3.15.' }
+    ], { x: 0.12, y: footerY, w: 9.76, h: 0.40, align: 'center', valign: 'top', fontSize: 7.5, color: '555555', fontFace: 'Calibri' });
+  }
+
+  return { pres, dates, events };
+}
+
+// ============================================================
+// UI LOGIC
+// ============================================================
+let selectedFile = null;
+
+const uploadArea   = document.getElementById('uploadArea');
+const fileInput    = document.getElementById('fileInput');
+const fileSelected = document.getElementById('fileSelected');
+const fileName     = document.getElementById('fileName');
+const fileSize     = document.getElementById('fileSize');
+const fileRemove   = document.getElementById('fileRemove');
+const generateBtn  = document.getElementById('generateBtn');
+const progressWrap = document.getElementById('progressWrap');
+const progressFill = document.getElementById('progressFill');
+const progressLabel= document.getElementById('progressLabel');
+const resultCard   = document.getElementById('resultCard');
+const resultSummary= document.getElementById('resultSummary');
+const downloadBtn  = document.getElementById('downloadBtn');
+const previewGrid  = document.getElementById('previewGrid');
+const errorMsg     = document.getElementById('errorMsg');
+
+function showError(msg) {
+  errorMsg.textContent = msg;
+  errorMsg.style.display = 'block';
+}
+function hideError() { errorMsg.style.display = 'none'; }
+
+function formatBytes(b) {
+  if (b < 1024) return b + ' Б';
+  if (b < 1048576) return (b/1024).toFixed(1) + ' КБ';
+  return (b/1048576).toFixed(1) + ' МБ';
+}
+
+function onFileSelected(file) {
+  if (!file) return;
+  if (!file.name.match(/\.xlsx?$/i)) { showError('Пожалуйста, загрузите файл формата .xlsx или .xls'); return; }
+  hideError();
+  selectedFile = file;
+  fileName.textContent = file.name;
+  fileSize.textContent = formatBytes(file.size);
+  fileSelected.style.display = 'flex';
+  generateBtn.disabled = false;
+  resultCard.style.display = 'none';
+}
+
+fileInput.addEventListener('change', e => { if (e.target.files[0]) onFileSelected(e.target.files[0]); });
+
+uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('drag-over'); });
+uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('drag-over'));
+uploadArea.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadArea.classList.remove('drag-over');
+  if (e.dataTransfer.files[0]) onFileSelected(e.dataTransfer.files[0]);
+});
+
+fileRemove.addEventListener('click', () => {
+  selectedFile = null;
+  fileInput.value = '';
+  fileSelected.style.display = 'none';
+  generateBtn.disabled = true;
+  resultCard.style.display = 'none';
+  hideError();
+});
+
+function setProgress(pct, label) {
+  progressFill.style.width = pct + '%';
+  progressLabel.textContent = label;
+}
+
+generateBtn.addEventListener('click', async () => {
+  if (!selectedFile) return;
+  hideError();
+  generateBtn.disabled = true;
+  progressWrap.style.display = 'block';
+  resultCard.style.display = 'none';
+  setProgress(10, 'Читаю файл...');
+
+  try {
+    const ab = await selectedFile.arrayBuffer();
+    setProgress(30, 'Разбираю расписание...');
+    await new Promise(r => setTimeout(r, 50));
+
+    let events;
+    try {
+      events = parseExcel(ab);
+    } catch (e) {
+      throw new Error('Ошибка чтения Excel: ' + e.message);
+    }
+
+    if (events.length === 0) throw new Error('Не найдено ни одного мероприятия. Проверьте структуру файла.');
+
+    setProgress(55, 'Создаю слайды...');
+    await new Promise(r => setTimeout(r, 50));
+
+    const { pres, dates } = await generatePPTX(events);
+
+    setProgress(85, 'Сохраняю файл...');
+    await new Promise(r => setTimeout(r, 50));
+
+    const blob = await pres.write({ outputType: 'blob' });
+    const url = URL.createObjectURL(blob);
+
+    downloadBtn.href = url;
+    downloadBtn.download = `Расписание_СИБУРИНТЕХ-НК_${dates[0]}_${dates[dates.length-1]}.pptx`;
+
+    // Build preview
+    previewGrid.innerHTML = '';
+    const dayNames = ['вс','пн','вт','ср','чт','пт','сб'];
+    for (const dateStr of dates) {
+      const dayEvts = events.filter(e => e.start_date <= dateStr && e.end_date >= dateStr);
+      const d = new Date(dateStr + 'T00:00:00');
+      const label = `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')} (${dayNames[d.getDay()]})`;
+      const div = document.createElement('div');
+      div.className = 'preview-slide';
+      div.innerHTML = `
+        <div class="preview-slide-header">📅 ${label}</div>
+        <div class="preview-slide-date">${dayEvts.length} занятий</div>
+        <div class="preview-slide-rows">
+          ${dayEvts.slice(0,8).map(e => `<div class="preview-slide-row${e.isStudent?' yellow':''}">• ${formatTrainer(e.trainer_raw) || '—'}</div>`).join('')}
+          ${dayEvts.length > 8 ? `<div class="preview-slide-row" style="color:#888">+${dayEvts.length-8} ещё</div>` : ''}
+        </div>`;
+      previewGrid.appendChild(div);
+    }
+
+    resultSummary.textContent = `${dates.length} слайдов — по одному на каждый рабочий день (${events.length} мероприятий всего)`;
+    setProgress(100, 'Готово!');
+    resultCard.style.display = 'block';
+    resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  } catch (err) {
+    showError(err.message || 'Произошла ошибка при генерации');
+    console.error(err);
+  } finally {
+    setTimeout(() => { progressWrap.style.display = 'none'; }, 1000);
+    generateBtn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
